@@ -1,0 +1,555 @@
+{
+  "hle_frontend.cpp": {
+    "before": "169e3fb396979c5066240815bcf8dd47c2625b0ba98aaa10cb4c6187a9539b09",
+    "after": "cdf1f90984e561e6e50082edec297473ba69c8392c1a469aecd998302fc47d0b",
+    "edits": [
+      [
+        962,
+        962,
+        [
+          "    if (getenv(\"F1CE_ALLY_AUTOSAVE\")) {\n",
+          "        if (name.find(\"ClassTextMenu.lua\")==std::string::npos &&\n",
+          "            name.find(\"ClassConfigMenu.lua\")==std::string::npos &&\n",
+          "            name.find(\"ClassPauseMenu.lua\")==std::string::npos &&\n",
+          "            name.find(\"GlobalLayoutDefsPS3.lua\")==std::string::npos) return;\n",
+          "        run_lua(c,(u32)c.r[27],\"if collectgarbage then collectgarbage() end\",\"collect\");\n",
+          "    }\n"
+        ]
+      ],
+      [
+        1040,
+        1041,
+        [
+          "    if (name == \"F1CE_ALLY_PROGRESS\") {\n",
+          "        extern void markProgressSave();\n",
+          "        markProgressSave();value=true;\n",
+          "    }\n",
+          "    else if (name == \"F1CE_SCENE3D\") value = rsx::g_last_frame_draws >= 800;\n"
+        ]
+      ]
+    ]
+  },
+  "hle_gcm.cpp": {
+    "before": "0fa9f5b1332792fb79fae276b997a0a2d1de0f831855f4e73cbe51adf25183be",
+    "after": "9eb1d035cab9a53a3101d88d198606b8151603c63080a05bd82a4713e91904f3",
+    "edits": [
+      [
+        206,
+        207,
+        [
+          "    // The offline guest iterates this count, executing fixed-duration ticks.\n",
+          "    // Catch up at most a few ticks on a slow frame. Never catch up a loading\n",
+          "    // stall or a pause by raising the normal limit on that frame.\n",
+          "    static const int race_max = [] {\n",
+          "        const char* value = getenv(\"F1CE_RACE_MAX_TICKS\");\n",
+          "        return value ? std::clamp(atoi(value), 2, 4) : 2;\n",
+          "    }();\n",
+          "    static const int menu_max = [] {\n",
+          "        const char* value = getenv(\"F1CE_MENU_MAX_TICKS\");\n",
+          "        return value && strcmp(value, \"3\") == 0 ? 3 : 2;\n",
+          "    }();\n",
+          "    const bool offline_race = !g_online_image && rsx::g_last_frame_draws >= 800;\n",
+          "    const s64 limit = !g_online_image && now - previous < 100000\n",
+          "        ? (offline_race ? race_max : menu_max) : 2;\n",
+          "    s64 n = std::clamp<s64>((owed + tick_us / 2) / tick_us, 1, limit);\n"
+        ]
+      ],
+      [
+        220,
+        221,
+        [
+          "    static const int default_cap = getenv(\"F1CE_FPS_CAP\") ? atoi(getenv(\"F1CE_FPS_CAP\")) : 0;\n",
+          "    static const int race_cap = [] {\n",
+          "        const char* value = getenv(\"F1CE_RACE_FPS_CAP\");\n",
+          "        if (!value || !*value) return default_cap;\n",
+          "        char* end;\n",
+          "        const long fps = strtol(value, &end, 10);\n",
+          "        return end != value && !*end && fps >= 15 && fps <= 60 ? static_cast<int>(fps) : default_cap;\n",
+          "    }();\n",
+          "    const int cap = offline_race ? race_cap : default_cap;\n"
+        ]
+      ],
+      [
+        227,
+        228,
+        [
+          "            n = std::clamp<s64>((owed + tick_us / 2) / tick_us, 1, limit);\n"
+        ]
+      ]
+    ]
+  },
+  "hle_misc.cpp": {
+    "before": "7daf5a9aac703153daa1ffbb1ec39ce5a3f57587c9dd5cb6176db450531291f9",
+    "after": "cda348e6e7f6d9d2c6522c50100d28a0190d81400a90f6c8dac8bc58993dffa0",
+    "edits": [
+      [
+        2,
+        2,
+        [
+          "#include \"audio_target.h\"\n"
+        ]
+      ],
+      [
+        283,
+        284,
+        [
+          "// - the period follows the SDL queue (default 30 ms), so the output runs on the device's clock: the queue neither runs dry nor\n"
+        ]
+      ],
+      [
+        291,
+        293,
+        [
+          "    const int configured_target = configured_audio_target_ms();\n",
+          "    const double target_ms = configured_target ? configured_target : 30;\n",
+          "    double next = (double)time_usec(), period = BLOCK_US, queued_avg = target_ms;\n"
+        ]
+      ],
+      [
+        356,
+        357,
+        [
+          "            period = BLOCK_US * (1 + std::clamp((queued_avg - target_ms) / target_ms * 0.02, -0.02, 0.02));\n"
+        ]
+      ]
+    ]
+  },
+  "hle_savedata.cpp": {
+    "before": "46c538fe74183aea91b95743e11ba6fd2f7e606fc67fbfcbc87bc1bf48d3cd26",
+    "after": "0dbb4dbebfccd1093aa30230d8885104a4cf35fa08eef60eb1dc3e9ea5d4a069",
+    "edits": [
+      [
+        12,
+        12,
+        [
+          "#include <chrono>\n",
+          "#include <atomic>\n",
+          "#include <unistd.h>\n",
+          "#include <fcntl.h>\n",
+          "#include <stdio.h>\n",
+          "#include <linux/fs.h>\n",
+          "static std::atomic<long long> progressUntil{0};\n",
+          "static long long monotonicSeconds() {\n",
+          "    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();\n",
+          "}\n",
+          "void markProgressSave() {progressUntil.store(monotonicSeconds()+8);}\n",
+          "\n"
+        ]
+      ],
+      [
+        196,
+        196,
+        [
+          "    stdfs::path current;\n"
+        ]
+      ],
+      [
+        200,
+        202,
+        [
+          "            if (dir==\"BCUS98142455146632P000\" && !is_new) {\n",
+          "                current=path;\n",
+          "                const auto backup=path.parent_path().parent_path()/\"f1ce-history\";\n",
+          "                stdfs::create_directories(backup,ec);\n",
+          "                if (ec) return ERROR_CBRESULT;\n",
+          "                path=backup/(\"next-\"+std::to_string(std::chrono::system_clock::now().time_since_epoch().count()));\n",
+          "                if(!stdfs::create_directory(path,ec)) return ERROR_CBRESULT;\n",
+          "            } else {\n",
+          "                for (auto& e : stdfs::directory_iterator(path, ec))\n",
+          "                    if (e.is_regular_file()) stdfs::remove(e.path(), ec);\n",
+          "            }\n"
+        ]
+      ],
+      [
+        213,
+        213,
+        [
+          "    bool completed=false;\n"
+        ]
+      ],
+      [
+        218,
+        219,
+        [
+          "        if (r == CBRESULT_OK_LAST || r == CBRESULT_OK_LAST_NOCONFIRM) {completed=true;break;}\n"
+        ]
+      ],
+      [
+        262,
+        262,
+        [
+          "    }\n",
+          "    if (!current.empty()) {\n",
+          "        if (!completed) return ERROR_CBRESULT;\n",
+          "        for (auto const& spec : std::vector<std::pair<const char*,unsigned>>{\n",
+          "            {\"USR-DATA\",146632},{\"_params.bin\",1552},{\"ICON0.PNG\",47417},{\"PIC1.PNG\",710784},{\"ICON1.PAM\",231424}}) {\n",
+          "            const auto f=path/spec.first;\n",
+          "            if(stdfs::file_size(f,ec)!=spec.second || ec) {\n",
+          "                LOG_E(\"AllySave: incomplete %s, keeping previous profile\",spec.first);\n",
+          "                return ERROR_CBRESULT;\n",
+          "            }\n",
+          "            int fd=open(f.c_str(),O_RDONLY);\n",
+          "            if(fd<0) return ERROR_CBRESULT;\n",
+          "            int rc=fsync(fd);close(fd);\n",
+          "            if(rc) return ERROR_CBRESULT;\n",
+          "        }\n",
+          "        auto syncDir=[](const stdfs::path& dir) {\n",
+          "            int fd=open(dir.c_str(),O_DIRECTORY|O_RDONLY);\n",
+          "            if(fd>=0){fsync(fd);close(fd);}\n",
+          "        };\n",
+          "        syncDir(path);\n",
+          "        if(renameat2(AT_FDCWD,path.c_str(),AT_FDCWD,current.c_str(),RENAME_EXCHANGE)!=0) {\n",
+          "            LOG_E(\"AllySave: commit failed, previous profile preserved\");\n",
+          "            return ERROR_CBRESULT;\n",
+          "        }\n",
+          "        auto old=path.parent_path()/(\"previous-\"+path.filename().string().substr(5));\n",
+          "        stdfs::rename(path,old,ec);\n",
+          "        syncDir(current.parent_path());\n",
+          "        syncDir(path.parent_path());\n",
+          "        LOG_I(\"AllySave: profile committed\");\n"
+        ]
+      ],
+      [
+        341,
+        342,
+        [
+          "    int pick=-1;\n",
+          "    const bool marked = save && progressUntil.exchange(0) >= monotonicSeconds();\n",
+          "    if (marked && prefix==\"BCUS98142455146632\" && dirs.size()==1 && dirs.front().name==\"BCUS98142455146632P000\") {\n",
+          "        for (int i=0; i<(int)entries.size(); ++i)\n",
+          "            if (!entries[i].is_new && entries[i].dir==dirs.front().name) pick=i;\n",
+          "        if (pick>=0) LOG_I(\"AllySave: saving progression to existing P000\");\n",
+          "    }\n",
+          "    if (pick<0) pick=overlay::save_list(save ? overlay::SaveMode::Save : overlay::SaveMode::Load, entries, focus);\n"
+        ]
+      ]
+    ]
+  },
+  "hle_spurs.cpp": {
+    "before": "49315aadc7733e88c3e1025ca15b767c0c9aead5ff9efce8da9277077421244a",
+    "after": "d6d157f4ba70bc9fb65624c84beb9f246b71176d5ebf7d34bff55e9e5f85566c",
+    "edits": [
+      [
+        1124,
+        1125,
+        [
+          "    static const bool queue_stats = getenv(\"F1CE_QUEUE_STATS\") != nullptr;\n",
+          "    if (queue_stats) {   // diagnostics: PPU-side operations per queue\n"
+        ]
+      ]
+    ]
+  },
+  "host_sdl.cpp": {
+    "before": "a7df9bdff29adedfc296f2d291e9ba84ff04653c3c7c56b65150a19c69a3c6ef",
+    "after": "dae912244f40f3ee5b955da249bf3357b3575744de158221a7baaeae8dca05d8",
+    "edits": [
+      [
+        5,
+        5,
+        [
+          "#include \"audio_target.h\"\n"
+        ]
+      ],
+      [
+        42,
+        42,
+        [
+          "bool g_audio_wait_for_first_block = false;\n"
+        ]
+      ],
+      [
+        86,
+        86,
+        [
+          "    // The driving scheme reads pressure on Cross and Square. Retain both face buttons in menus.\n",
+          "    static const bool ally_pedals = [] {\n",
+          "        const char* value = getenv(\"F1CE_ANALOG_PEDALS\");\n",
+          "        return value && !strcmp(value, \"1\");\n",
+          "    }();\n",
+          "    if (ally_pedals && gp) {\n",
+          "        auto pressure = [&](SDL_GamepadAxis axis) {\n",
+          "            return std::clamp(SDL_GetGamepadAxis(gp, axis) / 32767.0f, 0.0f, 1.0f);\n",
+          "        };\n",
+          "        pad[CROSS] = std::max(pad[CROSS], pressure(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));\n",
+          "        pad[SQUARE] = std::max(pad[SQUARE], pressure(SDL_GAMEPAD_AXIS_LEFT_TRIGGER));\n",
+          "    }\n"
+        ]
+      ],
+      [
+        96,
+        97,
+        [
+          "        const bool pedal = ally_pedals && (b.c == CROSS || b.c == SQUARE);\n",
+          "        const bool analog = gp && (is_axis(g_in.pad[b.c]) || pedal);\n"
+        ]
+      ],
+      [
+        256,
+        258,
+        [
+          "    if (g_audio) {\n",
+          "        const int prime_ms = configured_audio_target_ms();\n",
+          "        if (prime_ms) {\n",
+          "            std::vector<float> silence(spec.freq / 1000 * prime_ms * spec.channels, 0.0f);\n",
+          "            g_audio_wait_for_first_block = SDL_PutAudioStreamData(\n",
+          "                g_audio, silence.data(), static_cast<int>(silence.size() * sizeof(float)));\n",
+          "            if (!g_audio_wait_for_first_block) LOG_W(\"audio: could not prime SDL: %s\", SDL_GetError());\n",
+          "        }\n",
+          "        // Keep the silence queued while the game loads, until the mixer supplies its first block.\n",
+          "        if (!g_audio_wait_for_first_block) SDL_ResumeAudioStreamDevice(g_audio);\n",
+          "    } else LOG_W(\"SDL audio unavailable: %s\", SDL_GetError());\n"
+        ]
+      ],
+      [
+        426,
+        427,
+        [
+          "    if (!SDL_PutAudioStreamData(g_audio, stereo, (int)(frames * 2 * sizeof(float)))) return false;\n",
+          "    if (g_audio_wait_for_first_block) {\n",
+          "        if (!SDL_ResumeAudioStreamDevice(g_audio)) {\n",
+          "            LOG_W(\"audio: could not start primed stream: %s\", SDL_GetError());\n",
+          "            return false;\n",
+          "        }\n",
+          "        g_audio_wait_for_first_block = false;\n",
+          "    }\n"
+        ]
+      ]
+    ]
+  },
+  "rsx_draw_shared.inl": {
+    "before": "1a3971b75e509bc405f60625bdc1e9deaa2dfbb0a9c372b1784b2146e025b00f",
+    "after": "47b5b108d14e42b5621c89e3004de90415e313bf81749b45521159e14c916083",
+    "edits": [
+      [
+        135,
+        135,
+        [
+          "// Grouped transient uploads are opt-in for the Vulkan performance comparison.\n",
+          "#ifdef F1CE_VULKAN_GROUP_STREAM\n",
+          "static const bool group_stream = [] {\n",
+          "    const char* value = getenv(\"F1CE_GROUP_STREAM\");\n",
+          "    return value && atoi(value) != 0;\n",
+          "}();\n",
+          "#else\n",
+          "static constexpr bool group_stream = false;\n",
+          "#endif\n",
+          "static u64 stream_groups = 0, stream_aliases = 0, stream_original_bytes = 0, stream_group_bytes = 0;\n",
+          "\n"
+        ]
+      ],
+      [
+        165,
+        166,
+        [
+          "    // Offset of record min_v in the heap or stream ring. Negative means an individual attribute upload is needed.\n"
+        ]
+      ],
+      [
+        167,
+        168,
+        [
+          "    bool group_done[16] = {}, group_in_ring[16] = {};\n",
+          "    u32 shared_groups = 0;\n"
+        ]
+      ],
+      [
+        183,
+        183,
+        [
+          "        else if (group_stream) shared_groups |= 1u << g;\n"
+        ]
+      ],
+      [
+        208,
+        209,
+        [
+          "                in_ring = group_stream && group_in_ring[group_of[i]];\n",
+          "                if (in_ring) { stream_aliases++; stream_original_bytes += bytes; }\n"
+        ]
+      ],
+      [
+        304,
+        304,
+        [
+          "            } else if (group_stream && (shared_groups & (1u << g))) {\n",
+          "                // On a transient heap miss, interleaved attributes can reference one copy of the same records.\n",
+          "                // Keep the original per-attribute fallback if their union does not fit in one segment.\n",
+          "                const u64 group_bytes = (u64)(nverts - 1) * stride + elem;\n",
+          "                if (group_bytes <= RING_SEG) {\n",
+          "                    group_base[g] = stream(base_ea + min_v * stride, (u32)group_bytes);\n",
+          "                    if (group_base[g] >= 0) {\n",
+          "                        group_in_ring[g] = true;\n",
+          "                        base = group_base[g] + (attr_ea - base_ea);\n",
+          "                        g_prof.conv_new += nverts;\n",
+          "                        stream_groups++;\n",
+          "                        stream_group_bytes += group_bytes;\n",
+          "                        stream_original_bytes += bytes;\n",
+          "                    }\n",
+          "                }\n"
+        ]
+      ]
+    ]
+  },
+  "rsx_vk.cpp": {
+    "before": "77629d4450f25e1f612b828cc3e3dc7f31198e9f90848d224365055a33bbd005",
+    "after": "7d21ad410232941d70340a708c378cdf1df9155056c19c9326b4dea3e73ff63a",
+    "edits": [
+      [
+        389,
+        389,
+        [
+          "    if (!w || !h || !levels || levels>32u-__builtin_clz(std::max(w,h))) fatal(\"invalid VkImage extents\");\n",
+          "\n"
+        ]
+      ],
+      [
+        1299,
+        1299,
+        [
+          "#define F1CE_VULKAN_GROUP_STREAM\n"
+        ]
+      ],
+      [
+        1300,
+        1300,
+        [
+          "#undef F1CE_VULKAN_GROUP_STREAM\n"
+        ]
+      ],
+      [
+        1477,
+        1478,
+        [
+          "    levels = std::min(levels,32u-__builtin_clz(std::max(w,h)));\n"
+        ]
+      ],
+      [
+        1859,
+        1859,
+        [
+          "    // F1CE screen rain refraction only. Adjust the displacement gain, not the\n",
+          "    // water height itself, so normals and transparency stay consistent.\n",
+          "    if (p && (p->fh == 0x8213ee750eb96053ull ||\n",
+          "        (reg(0x1A18)==0x02000120 && (reg(0x1A00)==0x00cc2380 || reg(0x1A00)==0x00ce6380)))) {\n",
+          "        static int report=0;\n",
+          "        const bool once=report++<2;\n",
+          "        if(once) LOG_I(\"Rain: map %08x program %016llx\",reg(0x1A00),(unsigned long long)p->fh);\n",
+          "        for(auto &k:fp_consts) {\n",
+          "            if(once) LOG_I(\"Rain: parameter %.9g\",k);\n",
+          "            if (std::abs(std::abs(k)-0.04f)<0.00001f) k*=0.12f;\n",
+          "        }\n",
+          "    }\n"
+        ]
+      ],
+      [
+        2574,
+        2576,
+        [
+          "    const bool direct = pw == g_swap_ext.width && ph == g_swap_ext.height && s.tex->view;\n",
+          "    static bool reported = false;\n",
+          "    if (!reported && pw>=1280) {\n",
+          "        LOG_I(\"Native present: image %ux%u to %ux%u direct=%d\",pw,ph,g_swap_ext.width,g_swap_ext.height,(int)direct);\n",
+          "        reported=true;\n",
+          "    }\n",
+          "    u32 levels = 32u-__builtin_clz(std::max(pw,ph));\n",
+          "    if (!direct && (!g_present_img || g_present_img->w != pw || g_present_img->h != ph)) {\n"
+        ]
+      ],
+      [
+        2583,
+        2584,
+        [
+          "    if (direct) { memory_barrier(g_cb); } else {\n"
+        ]
+      ],
+      [
+        2604,
+        2605,
+        [
+          "    u32 slot = tex_slot(direct ? s.tex : g_present_img, get_sampler(k));\n"
+        ]
+      ],
+      [
+        2642,
+        2643,
+        [
+          "    struct { float p[4], win[4]; int slot; float gamma; } pc = {{level, fxaa_on() ? (g_last_frame_draws>=800 ? 2.0f : 1.0f) : 0.0f, 1.0f / lw, 1.0f / lh},\n"
+        ]
+      ],
+      [
+        3100,
+        3101,
+        [
+          "        \"#define u_src g_tex[u_slot]\\n\") + R\"F1(\n",
+          "vec3 tap(vec2 uv) {return textureLod(u_src,uv,u_p.x).rgb;}\n",
+          "float luma(vec3 x){return dot(x,vec3(.299,.587,.114));}\n",
+          "void main(){\n",
+          "    vec2 uv=(gl_FragCoord.xy-u_win.xy)/u_win.zw, r=u_p.zw;\n",
+          "    vec3 c=tap(uv);\n",
+          "    if(u_p.y>.5){\n",
+          "        vec3 a=tap(uv-r), b=tap(uv+vec2(r.x,-r.y)), d=tap(uv+vec2(-r.x,r.y)), e=tap(uv+r);\n",
+          "        float A=luma(a),B=luma(b),D=luma(d),E=luma(e),M=luma(c);\n",
+          "        float lo=min(M,min(min(A,B),min(D,E))),hi=max(M,max(max(A,B),max(D,E)));\n",
+          "        float range=hi-lo;\n",
+          "        // Keep low-contrast asphalt and livery detail. Limit sharpening to the local range.\n",
+          "        float detail=clamp(M-.25*(A+B+D+E),-.06,.06);\n",
+          "        float gain=.46*(1.-smoothstep(.055,.24,range));\n",
+          "        c+=clamp(detail*gain,(lo-M)*.5-.006,(hi-M)*.5+.006);\n",
+          "        if(range>max(.042,.108*hi)){\n",
+          "            vec2 v=vec2(D+E-A-B,A+D-B-E);\n",
+          "            float eps=max(.0078125,(A+B+D+E)*.03125);\n",
+          "            v=clamp(v/(min(abs(v.x),abs(v.y))+eps),vec2(-6.),vec2(6.))*r;\n",
+          "            vec3 halfSpan=.5*(tap(uv+v/6.)+tap(uv-v/6.));\n",
+          "            vec3 fullSpan=halfSpan*.5+.25*(tap(uv-v*.5)+tap(uv+v*.5));\n",
+          "            float L=luma(fullSpan);\n",
+          "            c=mix(c,L<lo||L>hi?halfSpan:fullSpan,.84);\n",
+          "        }\n",
+          "        // Subtle contrast and chroma on the track, preserving black, white and neutral text.\n",
+          "        if(u_p.y>1.5){\n",
+          "            float m=clamp(luma(c),0.,1.);\n",
+          "            float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));\n",
+          "            c+=(c-m)*(.095*(1.-sat))+.16*m*(1.-m)*(m-.39);\n",
+          "        }\n",
+          "    }\n",
+          "    c=clamp(c,0.,1.);\n",
+          "    o=vec4(u_gamma==1.?c:pow(c,vec3(1./u_gamma)),1.);\n",
+          "}\n",
+          ")F1\";\n"
+        ]
+      ],
+      [
+        3298,
+        3298,
+        [
+          "        static const bool measure=getenv(\"F1CE_MEASURE_PRESENT\")!=nullptr;\n",
+          "        if(measure){\n",
+          "            static u64 prev=0,total=0,dt[300]={};\n",
+          "            static unsigned pos=0;\n",
+          "            auto t=time_usec();\n",
+          "            if(prev){\n",
+          "                total+=t-prev;\n",
+          "                dt[pos++]=t-prev;\n",
+          "                if(pos==300){\n",
+          "                    std::sort(dt,dt+300);\n",
+          "                    LOG_I(\"Native 300: %.3f fps p50 %.2f p95 %.2f p99 %.2f worst %.2f ms\", 3e8/total,dt[149]/1e3,dt[284]/1e3,dt[296]/1e3,dt[299]/1e3);\n",
+          "                    pos=0; total=0;\n",
+          "                }\n",
+          "            }\n",
+          "            prev=t;\n",
+          "        }\n"
+        ]
+      ],
+      [
+        3333,
+        3333,
+        [
+          "            if (group_stream) {\n",
+          "                LOG_I(\"perf stream: %.0f grouped uploads, %.0f duplicate allocations skipped, %.1f KB saved per frame\",\n",
+          "                      stream_groups / nf, stream_aliases / nf, (stream_original_bytes - stream_group_bytes) / nf / 1024);\n",
+          "                stream_groups = stream_aliases = stream_original_bytes = stream_group_bytes = 0;\n",
+          "            }\n"
+        ]
+      ]
+    ]
+  }
+}

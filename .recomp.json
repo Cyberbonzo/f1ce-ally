@@ -1,0 +1,30 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Formula One Championship Edition",
+  "system": "PS3",
+  "type": "recomp",
+  "project": "f1ce-ally",
+  "status": "in-progress",
+  "targets": [
+    "Linux"
+  ],
+  "original": {
+    "region": "USA",
+    "serial": "BCUS98142"
+  },
+  "toolchain": "F1_CE_PS3",
+  "approach": "Linux source adaptation of the PPU recompilation with Vulkan changes and single-player save hooks.",
+  "maintainers": [
+    {
+      "name": "Cyberbonzo",
+      "link": "https://github.com/Cyberbonzo"
+    }
+  ],
+  "links": [
+    {
+      "label": "F1_CE_PS3",
+      "url": "https://github.com/mauricristiano95-hub/F1_CE_PS3"
+    }
+  ],
+  "notes": "Targets 1080p at 60 FPS without frame generation. Historical runs cover short sections of Indianapolis and Monaco."
+}

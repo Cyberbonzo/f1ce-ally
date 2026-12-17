@@ -1,0 +1,17 @@
+{
+  ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+  ".github/workflows/audit.yml": "1ac876ebc793dbc1e4a8497849b4818c3af1bf44974427cb6e155aaaa91929cd",
+  ".gitignore": "93e6bd165def0f776111e58ed0db009befe62d3a6e38f94aa834d98ad4ae432e",
+  ".recomp.json": "dfba350e5396a40ecf7e071a3e4a69b0750b0a2d79eab8d3d73cdcf19146dec5",
+  "README.md": "e07f9515799c8b390a40aa522291300116cb5776589b5f95ba187f206ce28e03",
+  "ally.lua": "b4108b4483eadbad81905de92395a3bcdaa865bac4a8b41c9003a7426a5d3c00",
+  "audio_target.h": "1def20b073c295b2ae343102604e2a18a01736a9d7dab8467e66cab6972c11ad",
+  "audit.py": "da7a08c685567258c278e60a585deb6913a7225b80e04fd26bc5cb06dc6d9c6d",
+  "build.sh": "2bd4b296b8160a1ff754b1af3ab3c1f0cf4ec839ecb91b3d811e9eb8e0df28c3",
+  "play.sh": "6c73e1cb36c8ac41414f1f9cf7cae037348889ca17123a71e43b2dfb96860f43",
+  "prepare.py": "b81dbd5d8a9b45644e3ea42f0ea7deef32ab0b487e59f929169896b9db0eaa0f",
+  "profile.sh": "8da0bdedc77f9da41f6c900a2488142e0c6bc046fb5eae3a4c7847f452ca343d",
+  "recover.py": "886d460e1949301ca2b1a3d0aea35ef785d2f0a581e03572d609fbd9685690e3",
+  "runtime-edits.json": "93add6016ff45760578b7ce298b6ccf2cce7ffa52611212404f1166faa19eade",
+  "test_recovery.py": "089c38102ad6715b90fac74fefa6f36fb0312e8e046145208d9875a75407de68"
+}
